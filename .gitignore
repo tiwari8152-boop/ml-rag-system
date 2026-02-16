@@ -64,3 +64,6 @@ build/
 dist/
 *.egg-info/
 .env.example
+# Session Checkpoints & Progress Tracking
+PROGRESS_CHECKPOINT.md
+SESSION_*.md

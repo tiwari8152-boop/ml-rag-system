@@ -3,7 +3,7 @@
 # Data Preparation Script - Main Entry Point
 # ============================================================================
 # Purpose: Run the complete data preparation pipeline from command line
-# Usage: python data_prepare.py
+# Usage: python scripts/data_prepare.py (or from root: python -m scripts.data_prepare)
 # 
 # What this script does:
 #   1. Loads raw documents
@@ -18,8 +18,10 @@ import sys
 from pathlib import Path
 
 # Add project root to Python path so imports work correctly
-# This allows importing from src module
-project_root = Path(__file__).parent
+# Since this script is in scripts/ folder, we need to go up one level to project root
+# Path(__file__).parent = scripts/
+# Path(__file__).parent.parent = project root (ml-rag-system/)
+project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 # Import the main data preparation function from our pipeline module
@@ -50,7 +52,7 @@ def main():
     """
     # Print banner for visual clarity
     print("\n" + "="*70)
-    print("🚀 DATA PREPARATION PIPELINE - WEEK 2")
+    print("DATA PREPARATION PIPELINE - WEEK 2")
     print("="*70)
     print("This script will:")
     print("  1. Create sample documents (if needed)")
@@ -69,30 +71,30 @@ def main():
         if results.get('status') == 'SUCCESS':
             # Print success message with key metrics
             print("\n" + "="*70)
-            print("✅ DATA PREPARATION COMPLETED SUCCESSFULLY!")
+            print("[SUCCESS] DATA PREPARATION COMPLETED SUCCESSFULLY!")
             print("="*70)
-            print(f"📊 Documents Processed: {results.get('documents_loaded', 0)}")
-            print(f"🔀 Chunks Created: {results.get('chunks_created', 0)}")
-            print(f"📁 Output File: {results.get('chunks_file', 'N/A')}")
+            print("Documents Processed: {0}".format(results.get('documents_loaded', 0)))
+            print("Chunks Created: {0}".format(results.get('chunks_created', 0)))
+            print("Output File: {0}".format(results.get('chunks_file', 'N/A')))
             
             # Extract EDA statistics for display
             eda = results.get('eda_stats', {})
             if eda:
-                print("\n📈 DATA STATISTICS:")
-                print(f"   - Total Characters: {eda.get('total_characters', 0):,}")
-                print(f"   - Avg Chunk Length: {eda.get('avg_chunk_length', 0):.0f} chars")
-                print(f"   - Estimated Tokens: {eda.get('estimated_total_tokens', 0):,.0f}")
+                print("\nDATA STATISTICS:")
+                print("   - Total Characters: {0:,}".format(eda.get('total_characters', 0)))
+                print("   - Avg Chunk Length: {0:.0f} chars".format(eda.get('avg_chunk_length', 0)))
+                print("   - Estimated Tokens: {0:,.0f}".format(eda.get('estimated_total_tokens', 0)))
         else:
             # Print error message if pipeline failed
             print("\n" + "="*70)
-            print("❌ DATA PREPARATION FAILED!")
+            print("[ERROR] DATA PREPARATION FAILED!")
             print("="*70)
-            print(f"Error: {results.get('error', 'Unknown error')}")
+            print("Error: {0}".format(results.get('error', 'Unknown error')))
             # Return error exit code
             return 1
         
         # Print completion message
-        print("\n✨ Next Steps:")
+        print("\nNext Steps:")
         print("   1. Review generated chunks in data/processed/")
         print("   2. Start working on embedding generation (Week 3)")
         print("   3. Set up vector database (Weaviate)")
@@ -104,7 +106,7 @@ def main():
     except Exception as e:
         # Handle any unexpected errors
         logger.error(f"Fatal error in data preparation: {str(e)}", exc_info=True)
-        print(f"\n❌ FATAL ERROR: {str(e)}")
+        print("\n[FATAL ERROR] {0}".format(str(e)))
         # Return error exit code
         return 1
 
