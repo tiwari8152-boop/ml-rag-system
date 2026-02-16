@@ -113,7 +113,7 @@ ml-rag-system/
 
 ## 📚 Documentation
 
-- [PROJECT_PLAN.md](./PROJECT_PLAN.md) - Complete 12-week implementation plan
+- [planning/PROJECT_PLAN.md](./planning/PROJECT_PLAN.md) - Complete 12-week implementation plan
 - [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) - System design details
 - [docs/SETUP.md](./docs/SETUP.md) - Detailed setup guide
 - [docs/API.md](./docs/API.md) - API reference
@@ -128,7 +128,7 @@ ml-rag-system/
 - [ ] Data downloaded
 - [ ] Initial exploration
 
-See [PROJECT_PLAN.md](./PROJECT_PLAN.md) for detailed week-by-week breakdown.
+See [planning/PROJECT_PLAN.md](./planning/PROJECT_PLAN.md) for detailed week-by-week breakdown.
 
 ## 🛠️ Technology Stack
 
