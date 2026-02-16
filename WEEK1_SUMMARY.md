@@ -154,7 +154,7 @@
 
 ### Connect to GitHub
 ```powershell
-cd "C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system"
+cd "C:\Users\<YourName>\Documents\ML Project\ml-rag-system"
 git remote add origin https://github.com/YOUR_USERNAME/ml-rag-system.git
 git branch -M main
 git push -u origin main
@@ -162,7 +162,7 @@ git push -u origin main
 
 ### Install Dependencies
 ```powershell
-cd "C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system"
+cd "C:\Users\<YourName>\Documents\ML Project\ml-rag-system"
 .\venv\Scripts\activate
 pip install -r requirements.txt
 ```
@@ -229,7 +229,7 @@ Week 2-12: Implementation Phases
 
 **File System:**
 ```
-C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system
+C:\Users\<YourName>\Documents\ML Project\ml-rag-system
 ```
 
 **Git Status:**

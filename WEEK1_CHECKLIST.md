@@ -62,7 +62,7 @@
 
 2. Connect local to GitHub
    ```bash
-   cd "C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system"
+   cd "C:\Users\<YourName>\Documents\ML Project\ml-rag-system"
    git remote add origin https://github.com/YOUR_USERNAME/ml-rag-system.git
    git branch -M main
    git push -u origin main
@@ -83,7 +83,7 @@
 **Tasks:**
 1. Activate virtual environment
    ```bash
-   cd "C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system"
+   cd "C:\Users\<YourName>\Documents\ML Project\ml-rag-system"
    .\venv\Scripts\activate
    ```
 
@@ -198,7 +198,7 @@
 ### Issue: Virtual environment not activating
 ```bash
 # Try full path
-C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system\venv\Scripts\activate
+C:\Users\<YourName>\Documents\ML Project\ml-rag-system\venv\Scripts\activate
 ```
 
 ### Issue: `pip install` fails with permission error

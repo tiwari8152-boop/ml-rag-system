@@ -60,7 +60,7 @@ ml-rag-system/
 Copy these commands into PowerShell:
 
 ```powershell
-cd "C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system"
+cd "C:\Users\<YourName>\Documents\ML Project\ml-rag-system"
 
 git remote add origin https://github.com/YOUR_USERNAME/ml-rag-system.git
 
@@ -96,7 +96,7 @@ In PowerShell, run these commands:
 
 ```powershell
 # Navigate to project
-cd "C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system"
+cd "C:\Users\<YourName>\Documents\ML Project\ml-rag-system"
 
 # Activate virtual environment
 .\venv\Scripts\activate
@@ -172,7 +172,7 @@ You've successfully completed Week 1 setup if:
 pwd
 
 # Check Windows
-# Should show: C:\Users\RINKU KUMARI\Documents\ML Project\ml-rag-system
+# Should show: C:\Users\<YourName>\Documents\ML Project\ml-rag-system
 
 # Activate venv (do this first before any pip/python commands)
 .\venv\Scripts\activate
