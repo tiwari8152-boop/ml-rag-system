@@ -8,13 +8,11 @@ This is a **production-grade RAG (Retrieval Augmented Generation) system** that 
 
 ### Key Features
 
-- 🔍 **Semantic Search**: Search across 10K+ documents using semantic understanding
-- 🤖 **Fine-tuned LLM**: Fine-tuned Llama 2 for accurate question answering
-- 📊 **Hallucination Detection**: Automatic detection and prevention of AI hallucinations
-- 🔗 **Source Attribution**: Every answer comes with exact citations and source links
-- ⚡ **Fast Inference**: <3 seconds end-to-end latency
-- 🎯 **Confidence Scoring**: Know how confident the system is in each answer
-- 📈 **Production Ready**: Docker, monitoring, and deployment-ready
+- 🔍 **Semantic Search**: Powered by **ChromaDB** for local, persistent vector storage.
+- 🤖 **Local LLM**: Integrated with **Flan-T5-base** from Google for free, local inference.
+- 🔗 **Scientific Knowledge**: Seeded with real-world technical data from **ArXiv**.
+- 🚀 **Fast Inference**: Runs entirely on your CPU with no external API dependencies.
+- 🎯 **Domain-Specific**: Optimized for technical and academic question-answering.
 
 ## 🎯 Problem Statement
 
@@ -28,16 +26,13 @@ Companies waste **30+ minutes daily** per employee searching for information sca
 
 ## 🏗️ System Architecture
 
-```
-User Query
-    ↓
-[RETRIEVAL] → Find 5 most relevant documents from 10K+
-    ↓
-[GENERATION] → Fine-tuned LLM generates answer with context
-    ↓
-[QUALITY CHECK] → Verify grounded in docs, detect hallucinations
-    ↓
-[OUTPUT] → Answer + Citations + Confidence Score
+```mermaid
+graph TD
+    UserQuery[User Query] --> Embedder[Sentence-Transformers]
+    Embedder --> VectorDB[ChromaDB]
+    VectorDB --> Context[Retrieved Context]
+    Context --> Generator[Flan-T5 LLM]
+    Generator --> Answer[Technical Answer + Sources]
 ```
 
 ## 🚀 Quick Start
@@ -89,26 +84,20 @@ curl -X POST http://localhost:8000/query \
 
 ```
 ml-rag-system/
-├── data/                          # Data storage
-│   ├── raw/                       # Original documents
-│   ├── processed/                 # Cleaned chunks
-│   ├── documents/                 # Document files
-│   └── embeddings/                # Generated embeddings
-├── src/                           # Source code
-│   ├── data_processing/           # Data pipeline
-│   ├── retrieval/                 # Vector search
-│   ├── generation/                # LLM inference
-│   ├── evaluation/                # Quality metrics
-│   └── api/                       # FastAPI application
-├── models/                        # Trained models & weights
-├── notebooks/                     # Jupyter notebooks
-├── scripts/                       # Utility scripts
-├── deployment/                    # Docker & K8s configs
-├── tests/                         # Unit & integration tests
-├── docs/                          # Documentation
-├── requirements.txt               # Python dependencies
-├── README.md                      # This file
-└── .gitignore                     # Git ignore rules
+├── data/                          # Persistent storage
+│   ├── raw/                       # Technical ArXiv abstracts
+│   ├── processed/                 # Tokenized chunks
+│   └── chromadb/                  # Local vector database files
+├── src/                           # Core Source Code
+│   ├── data_processing/           # Fetchers & Preprocessors
+│   ├── retrieval/                 # ChromaDB client & Search logic
+│   ├── generation/                # Flan-T5 & RAG Pipeline
+│   └── api/                       # FastAPI endpoints
+├── tests/                         # Relocated verification & test scripts
+├── logs/                          # Execution and debugging logs
+├── scripts/                       # Maintenance & data collection scripts
+├── requirements.txt               # Dependencies
+└── README.md                      # Project overview
 ```
 
 ## 📚 Documentation
@@ -132,15 +121,11 @@ See [planning/PROJECT_PLAN.md](./planning/PROJECT_PLAN.md) for detailed week-by-
 
 ## 🛠️ Technology Stack
 
-- **Backend**: FastAPI, Python 3.10+
-- **LLM**: Llama 2 7B (fine-tuned with LoRA)
-- **Embeddings**: Sentence-Transformers (all-MiniLM-L6-v2)
-- **Vector DB**: Weaviate (self-hosted)
-- **Database**: PostgreSQL
-- **Caching**: Redis
-- **Frontend**: Streamlit
-- **Containerization**: Docker & Docker Compose
-- **Monitoring**: Prometheus + Grafana
+- **Backend**: FastAPI
+- **LLM**: Google Flan-T5-base (Stored locally in `models/`)
+- **Embeddings**: all-MiniLM-L6-v2 (Stored locally in `models/`)
+- **Vector DB**: ChromaDB (Embedded/Persistent)
+- **Data Source**: ArXiv API
 - **ML Framework**: PyTorch, Hugging Face Transformers
 
 ## 📊 Performance Targets
@@ -161,31 +146,20 @@ See [planning/PROJECT_PLAN.md](./planning/PROJECT_PLAN.md) for detailed week-by-
 - Models: Open-source (Llama 2, Mistral)
 - Infrastructure: Your machine or free cloud credits
 
-## 🔍 Example Usage
+## 🔍 Example Usage (Python Client)
 
 ```python
-from src.api.app import RAGSystem
+import requests
 
-# Initialize system
-rag = RAGSystem()
-
-# Query
-result = rag.query(
-    question="What's our remote work policy?",
-    temperature=0.3,
-    max_tokens=500
+# Query the API
+response = requests.post(
+    "http://localhost:8000/query",
+    json={"query": "What is GTS and how does it relate to inference-time scaling?"}
 )
 
-print(result)
-# Output:
-# {
-#   "answer": "According to HR Policy 2026-05, remote work...",
-#   "confidence": 0.96,
-#   "sources": [
-#       {"title": "HR_Policies_2026.pdf", "page": 3}
-#   ],
-#   "processing_time_ms": 1250
-# }
+result = response.json()
+print(f"ANSWER: {result['answer']}")
+print(f"SOURCES: {[s['metadata']['filename'] for s in result['sources']]}")
 ```
 
 ## 📈 Learning Objectives

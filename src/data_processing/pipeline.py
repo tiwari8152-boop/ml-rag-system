@@ -11,19 +11,26 @@
 # ============================================================================
 
 # Import standard library modules
+# JSON for handling data serialization
 import json
+# Logging for tracking application flow
 import logging
+# Pathlib for robust file path handling
 from pathlib import Path
+# Typing for better code documentation
 from typing import List, Dict
 
 # Import custom modules from data_processing package
+# config provides constants and paths
 from .config import (
     RAW_DATA_DIR,                # Directory with raw documents
     PROCESSED_DATA_DIR,          # Directory to save processed chunks
     MAX_CHUNK_LENGTH,            # Maximum chunk size
     CHUNK_OVERLAP,               # Overlap between chunks
 )
+# loader provides document loading classes
 from .loader import DocumentLoader, DocumentChunker  # Classes for loading and chunking
+# sample_data provides sample generation utility
 from .sample_data import create_sample_documents      # Function to create sample data
 
 # ============================================================================
@@ -59,45 +66,51 @@ def perform_eda(chunks: List[Dict]) -> Dict:
     # Log that EDA analysis is starting
     logger.info("Performing Exploratory Data Analysis (EDA)...")
     
-    # Initialize dictionary to store statistics
+    # Initialize dictionary to store statistics results
     eda_stats = {}
     
     # ========================================================================
     # BASIC STATISTICS
     # ========================================================================
     # Calculate total number of chunks created
+    # This gives us an idea of the dataset size
     eda_stats['total_chunks'] = len(chunks)
     
     # Extract all chunk lengths for statistical analysis
+    # We iterate through each chunk and get its length property
     chunk_lengths = [chunk['chunk_length'] for chunk in chunks]
     
     # Calculate average length of chunks
+    # Avoid division by zero if chunks list is empty
     eda_stats['avg_chunk_length'] = sum(chunk_lengths) / len(chunk_lengths) if chunk_lengths else 0
     
-    # Find minimum chunk length
+    # Find minimum chunk length in the dataset
     eda_stats['min_chunk_length'] = min(chunk_lengths) if chunk_lengths else 0
     
-    # Find maximum chunk length
+    # Find maximum chunk length in the dataset
     eda_stats['max_chunk_length'] = max(chunk_lengths) if chunk_lengths else 0
     
     # ========================================================================
     # DOCUMENT STATISTICS
     # ========================================================================
     # Extract unique document sources
+    # Use a set to automatically handle uniqueness
     unique_documents = set()
     for chunk in chunks:
         # Get the original document source from metadata
+        # Default to 'unknown' if missing
         source = chunk['document_metadata'].get('source', 'unknown')
         # Add to set of unique documents
         unique_documents.add(source)
     
-    # Calculate number of unique source documents
+    # Calculate number of unique source documents processed
     eda_stats['unique_documents'] = len(unique_documents)
     
-    # Create breakdown by document
+    # Create breakdown of chunks per document
+    # This helps identify if any document is disproportionately large
     document_breakdown = {}
     for chunk in chunks:
-        # Get document source
+        # Get document source identifier
         source = chunk['document_metadata'].get('source', 'unknown')
         # Initialize counter if first time seeing this document
         if source not in document_breakdown:
@@ -105,24 +118,26 @@ def perform_eda(chunks: List[Dict]) -> Dict:
         # Increment chunk count for this document
         document_breakdown[source] += 1
     
-    # Store the breakdown
+    # Store the breakdown dictionary in results
     eda_stats['document_breakdown'] = document_breakdown
     
     # ========================================================================
     # CONTENT STATISTICS
     # ========================================================================
     # Calculate total characters across all chunks
+    # This represents the total volume of text indexed
     total_chars = sum(chunk_lengths)
     eda_stats['total_characters'] = total_chars
     
     # Calculate approximate number of tokens (rough estimate: 1 token ≈ 4 characters)
+    # This is useful for estimating API costs or vector DB requirements
     estimated_tokens = total_chars / 4
     eda_stats['estimated_total_tokens'] = estimated_tokens
     
     # ========================================================================
     # LOGGING OUTPUT
     # ========================================================================
-    # Create formatted output for user readability
+    # Create formatted visual output for user readability
     logger.info("=" * 60)
     logger.info("EXPLORATORY DATA ANALYSIS SUMMARY")
     logger.info("=" * 60)
@@ -178,13 +193,14 @@ def prepare_data(use_sample_data: bool = True, sample_only: bool = False) -> Dic
     # STEP 1: CREATE SAMPLE DATA IF NEEDED
     # ========================================================================
     # Check if raw data directory has any files
+    # We use glob('*') to check for any existence
     existing_docs = list(RAW_DATA_DIR.glob('*'))
     
     # If no documents exist and use_sample_data is True, create samples
     if not existing_docs and use_sample_data:
         logger.info("No documents found in raw directory.")
         logger.info("Creating sample documents for development...")
-        # Create sample document files
+        # Create sample document files using helper
         create_sample_documents(RAW_DATA_DIR)
     elif existing_docs:
         # Log how many documents exist
@@ -196,10 +212,11 @@ def prepare_data(use_sample_data: bool = True, sample_only: bool = False) -> Dic
     # Log document loading step
     logger.info("\nStep 1/4: Loading documents from raw directory...")
     
-    # Create instance of DocumentLoader
+    # Create instance of DocumentLoader initialized with raw data dir
     loader = DocumentLoader(RAW_DATA_DIR)
     
     # Load all documents from the raw data directory
+    # Returns a list of (content, metadata) tuples
     documents = loader.load_directory(RAW_DATA_DIR)
     
     # Check if any documents were loaded
@@ -238,7 +255,7 @@ def prepare_data(use_sample_data: bool = True, sample_only: bool = False) -> Dic
     # Log saving step
     logger.info("\nStep 3/4: Saving chunks to processed directory...")
     
-    # Create output filename with timestamp
+    # Create output filename with timestamp (or static name for now)
     output_file = PROCESSED_DATA_DIR / 'all_documents_chunks.jsonl'
     
     try:
@@ -285,7 +302,7 @@ def prepare_data(use_sample_data: bool = True, sample_only: bool = False) -> Dic
     metadata_file = PROCESSED_DATA_DIR / 'preparation_metadata.json'
     
     try:
-        # Create metadata dictionary with run information
+        # Create metadata dictionary with complete run information
         metadata = {
             'pipeline_status': 'SUCCESS',               # Status of pipeline
             'documents_processed': len(documents),      # Number of documents loaded
@@ -307,7 +324,7 @@ def prepare_data(use_sample_data: bool = True, sample_only: bool = False) -> Dic
         logger.info(f"Saved metadata to {metadata_file}")
         
     except Exception as e:
-        # Log error if metadata save fails (not fatal)
+        # Log error if metadata save fails (not fatal, so we just warn)
         logger.warning(f"Could not save metadata: {str(e)}")
     
     # ========================================================================
@@ -338,10 +355,10 @@ if __name__ == "__main__":
     Entry point when script is run directly
     Executes the complete data preparation pipeline
     """
-    # Call main preparation function
+    # Call main preparation function with sample data enabled
     results = prepare_data(use_sample_data=True)
     
-    # Print results for user verification
+    # Print results for user verification in console
     print("\n" + "=" * 60)
     print("PIPELINE RESULTS")
     print("=" * 60)

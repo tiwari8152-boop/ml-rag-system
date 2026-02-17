@@ -1,94 +1,85 @@
-# Setup Guide - RAG System
+# Setup Guide - Technical RAG System
+
+This guide will walk you through setting up the local RAG system on your machine.
 
 ## Prerequisites
 
-- Python 3.10+
-- Git
-- 4GB RAM minimum (8GB recommended)
-- 10GB disk space
+- **Python**: 3.10 or higher
+- **RAM**: 4GB minimum (8GB+ recommended for better performance)
+- **Disk Space**: ~2GB (mostly for model weights)
+- **OS**: Windows (optimized for PowerShell)
 
 ## Installation Steps
 
-### 1. Clone Repository
+### 1. Clone & Initialize
 
-```bash
-git clone https://github.com/YOUR_USERNAME/ml-rag-system.git
-cd ml-rag-system
+```powershell
+# Navigate to your project folder
+cd "path/to/ml-rag-system"
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+.\venv\Scripts\activate
 ```
 
-### 2. Create Virtual Environment
+### 2. Install Dependencies
 
-```bash
-# Windows
-python -m venv venv
-venv\Scripts\activate
-
-# Linux/Mac
-python -m venv venv
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-
-```bash
+```powershell
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Verify Installation
+### 3. Verify Local Setup
 
-```bash
-python scripts/verify_installation.py
+We've organized our verification tools in the `tests/` directory.
+
+```powershell
+# Verify essential libraries
+python tests/verify_installation.py
 ```
 
-Expected output:
-```
-✅ PyTorch
-✅ Hugging Face Transformers
-✅ Sentence Transformers
-✅ FastAPI
-✅ Streamlit
-✅ Weaviate Client
-...
-🎉 All installations successful!
-```
+Expected output should show:
+- ✅ PyTorch (CPU/GPU)
+- ✅ Transformers
+- ✅ Sentence-Transformers
+- ✅ ChromaDB
+- ✅ FastAPI
 
-### 5. Create Environment File
+## Building your Knowledge Base
 
-```bash
-cp .env.example .env
-# Edit .env with your configuration
+To make the RAG system useful, you need to populate it with technical data.
+
+### 1. Fetch ArXiv Data
+Downloads 50 technical abstracts related to Machine Learning.
+```powershell
+python scripts/fetch_data.py
 ```
 
-### 6. Start Development
-
-```bash
-# Verify everything works
-python scripts/verify_installation.py
-
-# You're ready to start Week 1!
+### 2. Run Pipeline & Index
+Processes the raw text into semantic chunks and stores them in ChromaDB.
+```powershell
+python -m src.data_processing.pipeline
+python -m src.retrieval.indexer
 ```
+
+## Running the API
+
+Once indexed, start the server:
+```powershell
+python src/api/main.py
+```
+
+Access the interactive API documentation at: `http://localhost:8000/docs`
 
 ## Troubleshooting
 
-### Issue: `pip install` fails
-**Solution**: Ensure Python 3.10+ and pip is updated
-```bash
-python --version
-pip install --upgrade pip
-```
+### Persistence Issues
+ChromaDB stores data in `data/chromadb`. If you want to reset your index, simply delete that folder and re-run the indexer.
 
-### Issue: Memory error during install
-**Solution**: Install packages one by one
-```bash
-pip install torch
-pip install transformers
-# ... etc
-```
+### Memory Issues
+If the LLM (Flan-T5) is too slow, ensure no other heavy applications are running. It is a CPU-friendly model, but still requires dedicated memory during inference.
 
-### Issue: Git not found
-**Solution**: Install Git from https://git-scm.com/
-
-## Next Steps
-
-See PROJECT_PLAN.md for Week 1 detailed tasks.
+### Missing Logs
+All execution logs are now centralized in the `logs/` directory for easier debugging.

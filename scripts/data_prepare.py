@@ -97,7 +97,7 @@ def main():
         print("\nNext Steps:")
         print("   1. Review generated chunks in data/processed/")
         print("   2. Start working on embedding generation (Week 3)")
-        print("   3. Set up vector database (Weaviate)")
+        print("   3. Set up vector database (ChromaDB)")
         print("="*70 + "\n")
         
         # Return success exit code (0 means success)

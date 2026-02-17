@@ -12,7 +12,7 @@ def check_installations():
         'sentence_transformers': 'Sentence Transformers',
         'fastapi': 'FastAPI',
         'streamlit': 'Streamlit',
-        'weaviate': 'Weaviate Client',
+        'chromadb': 'ChromaDB Client',
         'sqlalchemy': 'SQLAlchemy',
         'pydantic': 'Pydantic',
         'pandas': 'Pandas',

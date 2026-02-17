@@ -2,61 +2,41 @@
 
 ## Overview
 
-The RAG system consists of 6 main components working together:
+The RAG (Retrieval-Augmented Generation) system consists of several core components working together to provide technical answers based on ArXiv research:
 
-```
-[User Input]
-    ↓
-[Retrieval Engine] → Searches vector DB
-    ↓
-[Document Ranking] → Reranks results
-    ↓
-[Prompt Builder] → Creates context
-    ↓
-[LLM Generation] → Generates answer
-    ↓
-[Quality Checks] → Validates output
-    ↓
-[API Response] → Returns to user
+```mermaid
+graph TD
+    UserQuery[User Query] --> Embedder[Sentence-Transformers]
+    Embedder --> VectorDB[ChromaDB]
+    VectorDB --> Context[Retrieved Context]
+    Context --> Generator[Flan-T5 LLM]
+    Generator --> Answer[Technical Answer + Sources]
 ```
 
 ## Component Details
 
 ### 1. Retrieval Engine
-- **Embedding Model**: sentence-transformers/all-MiniLM-L6-v2 (384-dim)
-- **Vector DB**: Weaviate (10K+ documents)
-- **Search Type**: Semantic + BM25 hybrid
-- **Latency**: <200ms for top-50
+- **Embedding Model**: `sentence-transformers/all-MiniLM-L6-v2` (384-dimensional)
+- **Vector DB**: ChromaDB (Local, persistent storage)
+- **Data Source**: Technical abstracts fetched from the ArXiv API.
+- **Indexing**: Documents are chunked into 500-character segments with 50-character overlap.
 
-### 2. Document Ranking
-- **Reranker**: cross-encoder/mmarco-MiniLMv2-L12-H384-v1
-- **Selection**: Top 5 from top-50
-- **Method**: Cross-encoder scoring
+### 2. Generator (LLM)
+- **Model**: `google/flan-t5-base`
+- **Type**: Local Seq2Seq model, instruction-tuned.
+- **Inference**: CPU-optimized (runs locally without API keys).
+- **Prompting**: Uses a structured RAG template to ground answers in retrieved context.
 
-### 3. Fine-tuned LLM
-- **Base Model**: Llama 2 7B Chat
-- **Fine-tuning**: LoRA (0.1% parameters)
-- **Training Data**: 500-1000 Q&A pairs
-- **Quantization**: INT8 for 4x smaller
+### 3. API Layer
+- **Framework**: FastAPI
+- **Docs**: Swagger/OpenAPI interactive documentation at `/docs`.
+- **Concurrency**: Asyncio for efficient request handling.
 
-### 4. Quality Checks
-- Faithfulness verification
-- Citation extraction
-- Confidence scoring
-- Hallucination detection
-
-### 5. API Layer
-- FastAPI for REST endpoints
-- Async processing
-- Caching (Redis)
-- Rate limiting
-
-### 6. Monitoring
-- Prometheus metrics
-- Grafana dashboards
-- ELK logging
-- Performance tracking
+### 4. Project Organization
+- **Relocated Tests**: All verification and testing scripts are now in the `tests/` directory.
+- **Relocated Logs**: Execution logs are stored in the `logs/` directory.
+- **Maintenance**: `scripts/` contains tools for ArXiv data collection.
 
 ---
 
-See PROJECT_PLAN.md for detailed timeline.
+This architecture is designed for 100% local operation, ensuring full privacy and zero operational costs.
