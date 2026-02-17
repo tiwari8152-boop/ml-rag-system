@@ -1,8 +1,14 @@
-# 💻 Local Execution Guide
+## ⚡ 1. One-Click Startup (Recommended)
+You can start both the Backend and Frontend simultaneously using the automated PowerShell script:
 
-Follow these steps to start the RAG system on your local machine.
+```powershell
+.\run_app.ps1
+```
+*This script will kill old processes, activate the environment, and open two separate windows for the servers.*
 
-## 🟢 1. Prerequisites
+---
+
+## 🟢 2. Prerequisites
 - Python 3.10+
 - Node.js (for UI)
 - Virtual Environment (`venv`)
