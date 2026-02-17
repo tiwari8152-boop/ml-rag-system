@@ -16,6 +16,10 @@ import logging
 import torch
 # Import Transformers for easy model loading and generation
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+try:
+    from peft import PeftModel
+except ImportError:
+    PeftModel = None
 
 # Import configuration constants
 from src.data_processing.config import LLM_MODEL_NAME, MAX_GENERATION_LENGTH, MODELS_DIR
@@ -62,39 +66,76 @@ class Generator:
             )
             
             # Load the model
-            logger.info(f"Loading model {self.model_name}...")
-            self.model = AutoModelForSeq2SeqLM.from_pretrained(
+            logger.info(f"Loading base model {self.model_name}...")
+            self.base_model = AutoModelForSeq2SeqLM.from_pretrained(
                 self.model_name,
                 cache_dir=str(MODELS_DIR)
             ).to(self.device)
+            
+            self.ft_model = None
+            self.current_mode = "base"
+            
+            # Pre-load LoRA if it exists
+            self.lora_base_path = MODELS_DIR / "technical-flan-t5-lora"
+            self.lora_path = None
+            
+            # Check for checkpoints inside the lora folder
+            if self.lora_base_path.exists():
+                checkpoints = list(self.lora_base_path.glob("checkpoint-*"))
+                if checkpoints:
+                    # Use the latest checkpoint
+                    self.lora_path = sorted(checkpoints, key=lambda x: int(x.name.split('-')[-1]))[-1]
+                else:
+                    self.lora_path = self.lora_base_path
+            
+            if PeftModel and self.lora_path and (self.lora_path / "adapter_config.json").exists():
+                try:
+                    logger.info(f"Loading LoRA adapters from {self.lora_path}...")
+                    self.ft_model = PeftModel.from_pretrained(self.base_model, str(self.lora_path))
+                    logger.info("LoRA adapters loaded successfully.")
+                except Exception as e:
+                    logger.warning(f"Could not load LoRA adapters: {e}")
+            else:
+                logger.warning(f"LoRA adapters not found at {self.lora_path or self.lora_base_path}")
+            
             logger.info("Generator components loaded successfully.")
             
         except Exception as e:
             logger.error(f"Failed to load generator components: {str(e)}")
             raise
 
-    def generate(self, prompt: str, max_length: int = MAX_GENERATION_LENGTH) -> str:
+    def generate(self, prompt: str, max_length: int = MAX_GENERATION_LENGTH, model_type: str = "lora") -> str:
         """
-        Generate a response for a given prompt.
+        Generate a response for a given prompt using specified model type.
         
         Args:
             prompt (str): Input text prompt
             max_length (int): Maximum length of the generated response
+            model_type (str): "base" or "lora"
             
         Returns:
             str: Generated text response
         """
         try:
+            # Use the requested model
+            model = self.base_model
+            if model_type == "lora" and self.ft_model:
+                model = self.ft_model
+                logger.info("Using Fine-Tuned (LoRA) model for generation.")
+            else:
+                logger.info("Using Base model for generation.")
+
             # Tokenize input
             inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
             
             # Generate output
-            outputs = self.model.generate(
+            outputs = model.generate(
                 **inputs, 
                 max_length=max_length,
-                do_sample=True,      # Use sampling for more natural answers
-                top_p=0.95,          # Nucleus sampling
-                temperature=0.7      # Control randomness
+                do_sample=True,
+                top_p=0.92,          # Slightly tighter nucleus sampling
+                temperature=0.6,     # Reduced randomness for more focused answers
+                repetition_penalty=1.2 # Prevent repetition
             )
             
             # Decode output

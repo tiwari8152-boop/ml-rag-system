@@ -92,6 +92,11 @@ class VectorSearchEngine:
         # Start timer for performance monitoring
         start_time = time.time()
         
+        # Guard: Handle empty queries
+        if not query or not query.strip():
+            logger.warning("Empty search query received. Returning empty results.")
+            return []
+        
         # Connect to ChromaDB if not already connected
         self.client_manager.connect()
         self.client_manager.create_schema(force_recreate=False)
@@ -158,10 +163,70 @@ class VectorSearchEngine:
             # Return empty list on failure rather than crashing app
             return []
         
-        finally:
-            # Don't close connection here if we want to reuse it, 
-            # but for this script usage it's fine. 
-            pass
+# Import keyword search engine
+from .keyword_search import KeywordSearchEngine
+
+# ============================================================================
+# HYBRID SEARCH ENGINE CLASS
+# ============================================================================
+class HybridSearchEngine:
+    """
+    Combines Vector Search (meaning) with Keyword Search (precision).
+    """
+    def __init__(self, collection_name: str = "DocumentChunk"):
+        # 1. Initialize both search engines
+        self.vector_engine = VectorSearchEngine(collection_name)
+        self.keyword_engine = KeywordSearchEngine()
+        
+    def search(self, query: str, limit: int = 5, alpha: float = 0.7) -> List[SearchResult]:
+        """
+        Execute a hybrid search.
+        
+        Args:
+            query (str): The search query
+            limit (int): Number of final results
+            alpha (float): Weight for vector score (1-alpha is for keyword)
+        """
+        # 2. Fetch 'candidates' from a broader vector search (k*2)
+        #    This gives us a good base of semantically related docs to re-rank
+        vector_results = self.vector_engine.search(query, limit=limit*2)
+        
+        # 3. Convert SearchResults back to simple dicts for the keyword engine
+        candidates = []
+        for res in vector_results:
+            candidates.append({
+                "text": res.text,
+                "metadata": res.metadata,
+                "id": res.chunk_id,
+                "vector_score": res.score
+            })
+            
+        # 4. Apply Keyword Scoring to the candidates
+        keyword_results = self.keyword_engine.search(query, candidates, limit=len(candidates))
+        
+        # 5. Fuse the scores
+        final_results = []
+        logger.info(f"Fusing scores for {len(keyword_results)} candidates with alpha={alpha}")
+        
+        for i, kr in enumerate(keyword_results):
+            # Combined Score = (Alpha * Vector) + ((1-Alpha) * Keyword)
+            v_score = kr.get('vector_score', 0)
+            k_score = kr.get('keyword_score', 0)
+            fused_score = (alpha * v_score) + ((1.0 - alpha) * k_score)
+            
+            if i == 0:
+                logger.info(f"🏆 Top Candidate Match: Vector={v_score:.4f}, Keyword={k_score:.4f}, Total={fused_score:.4f}")
+            
+            final_results.append(SearchResult(
+                text=kr['text'],
+                score=fused_score,
+                metadata=kr['metadata'],
+                chunk_id=kr['id']
+            ))
+            
+        # 6. Sort by fused score and return the requested limit
+        final_results.sort(key=lambda x: x.score, reverse=True)
+        return final_results[:limit]
 
 # ============================================================================
 # MAIN EXECUTION (TESTING)

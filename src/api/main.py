@@ -10,6 +10,7 @@
 
 # Import FastAPI components
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 # Import typing for type hinting
 from typing import List, Dict, Optional
@@ -44,6 +45,8 @@ class QueryRequest(BaseModel):
     """Request model for the query endpoint."""
     query: str
     top_k: Optional[int] = 3
+    use_hybrid: Optional[bool] = True
+    model_selection: Optional[str] = "lora_rag" # "base_pure", "base_rag", "lora_rag"
 
 class SourceMetadata(BaseModel):
     """Metadata for a source document chunk."""
@@ -62,6 +65,7 @@ class QueryResponse(BaseModel):
     query: str
     answer: str
     sources: List[Dict]
+    model_used: str
 
 # ============================================================================
 # API APP INITIALIZATION
@@ -72,8 +76,16 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Enable CORS for frontend development
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # In production, replace with specific origins
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # Initialize the pipeline once at startup
-# This loads the embedding and LLM models into memory
 logger.info("Starting up RAG System...")
 pipeline = RAGPipeline()
 
@@ -87,16 +99,41 @@ async def run_query(request: QueryRequest):
     """
     Execute a RAG query and return an answer.
     """
-    logger.info(f"Received API query: {request.query}")
+    logger.info(f"Received API query: {request.query} (Model: {request.model_selection})")
     
     try:
-        # Run the pipeline
-        result = pipeline.run(request.query, top_k=request.top_k)
+        # Determine if we should use RAG or Pure Generation
+        use_rag = True
+        if request.model_selection == "base_pure":
+            use_rag = False
+            logger.info("Skipping RAG retrieval due to 'base_pure' model selection.")
+        
+        # Run the pipeline with the specific hybrid setting and model selection
+        result = pipeline.run(
+            request.query, 
+            top_k=request.top_k, 
+            use_hybrid=request.use_hybrid,
+            model_type=request.model_selection,
+            use_rag=use_rag
+        )
+        
+        # --- PRODUCTION ADDITION: CONFIDENCE THRESHOLDING ---
+        # We look at the top score returned by the search engine.
+        # If it's below 0.45, the context is likely unrelated (hallucination risk).
+        # SKIP this check for Pure Base model as it has no sources.
+        if use_rag:
+            sources = result.get('sources', [])
+            top_score = max([s.get('score', 0) for s in sources]) if sources else 0
+            
+            if top_score < 0.45:
+                logger.warning(f"Low confidence search (Score: {top_score:.4f}). Context is insufficient.")
+                result['answer'] = "I'm sorry, but I couldn't find enough specific information in the ArXiv database to answer that accurately. Based on the low retrieval score, I've avoided generating a potentially incorrect answer."
         
         return QueryResponse(
             query=result['query'],
             answer=result['answer'],
-            sources=result['sources']
+            sources=result['sources'],
+            model_used=request.model_selection
         )
         
     except Exception as e:

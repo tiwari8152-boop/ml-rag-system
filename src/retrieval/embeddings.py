@@ -22,7 +22,6 @@ from sentence_transformers import SentenceTransformer
 # Import configuration constants
 from src.data_processing.config import (
     EMBEDDING_MODEL_NAME,  # Name of the model to load
-    EMBEDDINGS_DIR,        # Directory to save embeddings (if needed)
     MODELS_DIR             # Directory to store local models
 )
 

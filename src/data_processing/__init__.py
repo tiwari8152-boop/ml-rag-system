@@ -14,8 +14,6 @@ from .config import (               # Configuration constants
     DATA_DIR,                       # Main data directory
     RAW_DATA_DIR,                   # Directory for raw documents
     PROCESSED_DATA_DIR,             # Directory for processed chunks
-    EMBEDDINGS_DIR,                 # Directory for embeddings
-    DOCUMENTS_DIR,                  # Directory for document files
     MODELS_DIR,                     # Directory for trained models
 )
 
@@ -41,8 +39,6 @@ __all__ = [
     'DATA_DIR',
     'RAW_DATA_DIR',
     'PROCESSED_DATA_DIR',
-    'EMBEDDINGS_DIR',
-    'DOCUMENTS_DIR',
     'MODELS_DIR',
     
     # Loader exports

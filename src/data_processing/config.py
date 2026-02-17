@@ -32,14 +32,6 @@ RAW_DATA_DIR = DATA_DIR / "raw"
 # It will be located at 'ml-rag-system/data/processed'
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 
-# Define embeddings directory - stores generated embedding vectors
-# It will be located at 'ml-rag-system/data/embeddings'
-EMBEDDINGS_DIR = DATA_DIR / "embeddings"
-
-# Define documents directory - stores document files
-# It will be located at 'ml-rag-system/data/documents'
-DOCUMENTS_DIR = DATA_DIR / "documents"
-
 # Define project internal directory for self-contained assets
 PROJECT_DIR = Path(__file__).resolve().parent.parent.parent
 MODELS_DIR = PROJECT_DIR / "models"
@@ -93,11 +85,10 @@ EMBEDDING_DIMENSION = 384
 LLM_MODEL_NAME = "google/flan-t5-base"
 
 # Maximum length of the generated response
-MAX_GENERATION_LENGTH = 150
+MAX_GENERATION_LENGTH = 300
 
 # Default RAG prompt template
-# This template instructs the LLM to use the provided context to answer the query
-RAG_PROMPT_TEMPLATE = """Answer the question based strictly on the provided context. If the answer is not in the context, say you don't know.
+RAG_PROMPT_TEMPLATE = """Use the following context to answer the question. If the answer is not directly in the context, use your best judgment to synthesize a relevant response based on the likely meaning.
 
 Context:
 {context}
@@ -107,6 +98,17 @@ Question:
 
 Answer:"""
 
+# Specialized RAG prompt for LoRA model
+SPECIALIZED_RAG_PROMPT = """You are an expert Research Assistant. Provide a detailed, technical explanation based on the context below. If the context is partial, synthesize the best possible answer using your training.
+
+Technical Context:
+{context}
+
+Scientific Query:
+{query}
+
+Technical Explanation:"""
+
 # ============================================================================
 # ARXIV DATA FETCHING CONFIGURATION
 # ============================================================================
@@ -115,7 +117,7 @@ Answer:"""
 ARXIV_SEARCH_QUERY = "cat:cs.LG OR cat:cs.AI"
 
 # Maximum number of results to fetch to avoid overwhelming the system
-MAX_ARXIV_RESULTS = 50
+MAX_ARXIV_RESULTS = 250
 
 # ============================================================================
 # FILE NAMING CONVENTIONS
@@ -128,17 +130,24 @@ CHUNKS_FILE_SUFFIX = "_chunks.jsonl"
 # Defines the standard extension for metadata sidecar files
 METADATA_FILE_SUFFIX = "_metadata.json"
 
-# Suffix for embedding files
-# Defines the standard extension for numpy embedding files
-EMBEDDINGS_FILE_SUFFIX = "_embeddings.npy"
+# ============================================================================
+# SYNTHETIC DATA GENERATION CONFIG
+# ============================================================================
+# Path to save generated synthetic questions
+SYNTHETIC_DATA_PATH = DATA_DIR / "processed" / "synthetic_dataset.jsonl"
 
-# ============================================================================
-# ENSURE DIRECTORIES EXIST
-# ============================================================================
+# Prompt for generating questions from context
+# This tells the LLM to act as a scientific examiner
+QUESTION_GEN_PROMPT = """Based on the technical abstract below, generate one specific and challenging scientific question that can be answered using only the information in the text. 
+
+Text:
+{context}
+
+Question:"""
 # Create all necessary directories if they don't already exist
 # This prevents errors when trying to save data to non-existent directories
 # We iterate through the list of directory paths defined above
-for directory in [RAW_DATA_DIR, PROCESSED_DATA_DIR, EMBEDDINGS_DIR, DOCUMENTS_DIR, MODELS_DIR, CHROMA_DB_DIR]:
+for directory in [RAW_DATA_DIR, PROCESSED_DATA_DIR, MODELS_DIR, CHROMA_DB_DIR]:
     # .mkdir creates the directory
     # parents=True means create any missing parent directories
     # exist_ok=True means do not raise an error if the directory already exists
