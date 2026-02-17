@@ -80,14 +80,15 @@ EMBEDDING_DIMENSION = 384
 # ============================================================================
 # LLM GENERATION CONFIGURATION
 # ============================================================================
-# Model name for local text generation
-# 'google/flan-t5-base' is a free, instruction-tuned model that runs well on CPU
+# Base Model (Flan-T5) - Small and handles LoRA
 LLM_MODEL_NAME = "google/flan-t5-base"
-
-# Maximum length of the generated response
 MAX_GENERATION_LENGTH = 300
 
-# Default RAG prompt template
+# NEW: Upgrade Model (Phi-3 Mini GGUF) - High Intelligence
+PHI3_MODEL_NAME = "Phi-3-mini-4k-instruct-q4.gguf"
+PHI3_MODEL_PATH = MODELS_DIR / PHI3_MODEL_NAME
+
+# Default RAG prompt template (Flan-T5)
 RAG_PROMPT_TEMPLATE = """Use the following context to answer the question. If the answer is not directly in the context, use your best judgment to synthesize a relevant response based on the likely meaning.
 
 Context:
@@ -98,7 +99,28 @@ Question:
 
 Answer:"""
 
-# Specialized RAG prompt for LoRA model
+# Phi-3 Specific Prompting (Instruct Format)
+PHI3_SYSTEM_PROMPT = "You are an expert AI Research Assistant. Provide technical, accurate, and concise answers based on the provided scientific context."
+
+PHI3_RAG_PROMPT = """<|system|>
+{system_prompt}<|end|>
+<|user|>
+Technical Context:
+{context}
+
+Question:
+{query}<|end|>
+<|assistant|>
+"""
+
+PHI3_PURE_PROMPT = """<|system|>
+{system_prompt}<|end|>
+<|user|>
+{query}<|end|>
+<|assistant|>
+"""
+
+# Specialized RAG prompt for LoRA model (T5 Only)
 SPECIALIZED_RAG_PROMPT = """You are an expert Research Assistant. Provide a detailed, technical explanation based on the context below. If the context is partial, synthesize the best possible answer using your training.
 
 Technical Context:

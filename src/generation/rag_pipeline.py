@@ -88,33 +88,40 @@ class RAGPipeline:
         # Construct the final prompt using the template
         if not use_rag:
             # Pure Generation
-            prompt = f"Question: {query}\nAnswer:"
-            # Ensure we use base model for pure generation
-            model_type = "base" 
-            logger.info("Using Pure Generation prompt (No Context).")
+            from src.data_processing.config import PHI3_PURE_PROMPT, PHI3_SYSTEM_PROMPT
+            prompt = PHI3_PURE_PROMPT.format(system_prompt=PHI3_SYSTEM_PROMPT, query=query)
+            model_type = "phi3" 
+            logger.info("Using Phi-3 Pure Generation prompt (No Context).")
         else:
-            # --- CRITICAL FIX: TRUNCATE CONTEXT FOR FLAN-T5 (512 TOKEN LIMIT) ---
-            # We must ensure the Prompt + Query fits within 512 tokens.
-            # We'll use a rough character approximation (1 token ~= 4 chars) to be safe/fast.
-            # Target context length: ~1600 chars (~400 tokens).
-            
-            # 1. Truncate context string if too long
-            max_context_chars = 1500 # Safe buffer
+            # --- CONTEXT TRUNCATION ---
+            # Phi-3 has 4k context, but we want to stay efficient. 
+            # We'll allow up to 2500 chars (~600-700 tokens) for context.
+            max_context_chars = 2500
             if len(context_text) > max_context_chars:
                 context_text = context_text[:max_context_chars] + "...(truncated)"
-                logger.info(f"Truncated context to {max_context_chars} chars to fit model window.")
+                logger.info(f"Truncated context to {max_context_chars} chars.")
             
-            if model_type == "lora_rag" or model_type == "lora":
-                from src.data_processing.config import SPECIALIZED_RAG_PROMPT
-                prompt = SPECIALIZED_RAG_PROMPT.format(context=context_text, query=query)
-                # Ensure generator knows to use loRA
-                model_type = "lora"
-                logger.info("Using Specialized prompt for LoRA model.")
+            from src.data_processing.config import PHI3_RAG_PROMPT, PHI3_SYSTEM_PROMPT
+            
+            if model_type == "lora_rag":
+                # Specialized mode: Use "Expert" persona in system prompt
+                expert_system_prompt = "You are a Senior Research Scientist. Provide deep technical insights using highly precise scientific terminology."
+                prompt = PHI3_RAG_PROMPT.format(
+                    system_prompt=expert_system_prompt,
+                    context=context_text,
+                    query=query
+                )
+                model_type = "phi3"
+                logger.info("Using Phi-3 Specialized (Expert) prompt.")
             else:
-                # Base RAG
-                prompt = RAG_PROMPT_TEMPLATE.format(context=context_text, query=query)
-                model_type = "base"
-                logger.info("Using Standard prompt for Base model.")
+                # Standard RAG
+                prompt = PHI3_RAG_PROMPT.format(
+                    system_prompt=PHI3_SYSTEM_PROMPT,
+                    context=context_text,
+                    query=query
+                )
+                model_type = "phi3"
+                logger.info("Using Phi-3 Standard RAG prompt.")
         
         logger.info(f"Generating answer using {model_type} model...")
         answer = self.generator.generate(prompt, model_type=model_type)

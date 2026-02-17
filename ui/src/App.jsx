@@ -76,21 +76,21 @@ function App() {
                             onClick={() => setModel('base_pure')}
                         >
                             <span>Pure Base</span>
-                            <small>No Context (Hallucination Test)</small>
+                            <small>Phi-3 (Raw)</small>
                         </button>
                         <button
                             className={`toggle-btn ${model === 'base_rag' ? 'active' : ''}`}
                             onClick={() => setModel('base_rag')}
                         >
                             <span>Standard RAG</span>
-                            <small>Flan-T5 + Context</small>
+                            <small>Phi-3 (Balanced) + Context</small>
                         </button>
                         <button
                             className={`toggle-btn ${model === 'lora_rag' ? 'active' : ''}`}
                             onClick={() => setModel('lora_rag')}
                         >
                             <span>Specialized</span>
-                            <small>LoRA + Context</small>
+                            <small>Phi-3 (Expert) + Context</small>
                         </button>
                     </div>
                 </div>
